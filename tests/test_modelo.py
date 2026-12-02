@@ -1,8 +1,6 @@
 """Pruebas del módulo del modelo. Ejecutar desde la raíz del proyecto:  pytest"""
 import json
-
 import pytest
-
 from model.predecir import COLUMNAS, predecir, predecir_varios
 
 

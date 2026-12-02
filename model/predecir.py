@@ -13,7 +13,6 @@ Uso desde la API (Flask):
 import json
 import pickle
 from pathlib import Path
-
 import pandas as pd
 
 CARPETA = Path(__file__).parent
@@ -54,8 +53,7 @@ def completar(datos):
 
     desconocidas = [clave for clave in datos if clave not in COLUMNAS]
     if len(desconocidas) > 0:
-        raise ValueError("Variables desconocidas: " + ", ".join(desconocidas)
-                         + ". Las válidas son: " + ", ".join(COLUMNAS))
+        raise ValueError("Variables desconocidas: " + ", ".join(desconocidas) + ". Las válidas son: " + ", ".join(COLUMNAS))
 
     disco = dict(TIPICOS["medianas"])
     disco.update(POR_DEFECTO_CAT)
