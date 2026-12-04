@@ -13,7 +13,6 @@ Uso desde la API (Flask):
 import json
 import pickle
 from pathlib import Path
-
 import pandas as pd
 
 CARPETA = Path(__file__).parent
@@ -54,8 +53,7 @@ def completar(datos):
 
     desconocidas = [clave for clave in datos if clave not in COLUMNAS]
     if len(desconocidas) > 0:
-        raise ValueError("Variables desconocidas: " + ", ".join(desconocidas)
-                         + ". Las válidas son: " + ", ".join(COLUMNAS))
+        raise ValueError("Variables desconocidas: " + ", ".join(desconocidas) + ". Las válidas son: " + ", ".join(COLUMNAS))
 
     disco = dict(TIPICOS["medianas"])
     disco.update(POR_DEFECTO_CAT)
@@ -77,7 +75,45 @@ def completar(datos):
 
     if disco["disco_nuevo"] not in [0, 1]:
         raise ValueError("disco_nuevo solo puede valer 0 o 1")
+    comprobar_coherencia(disco, enviadas = list(datos))
     return disco
+
+
+# Cada tendencia y la lectura de hoy de la que sale (tendencia = lectura de hoy - lectura de hace 30 o 7 días)
+TENDENCIAS = {"delta_1": "smart_1_raw", "delta_5": "smart_5_raw", "delta_12": "smart_12_raw",
+              "delta_197": "smart_197_raw", "delta7_5": "smart_5_raw", "delta7_197": "smart_197_raw"}
+
+
+def comprobar_coherencia(disco, enviadas):
+    """
+    Comprueba que las variables tienen sentido entre sí (igual que la validación de la app de Uptime Guard).
+    Así la API no predice discos imposibles, por ejemplo 900 sectores nuevos en 7 días con 0 sectores hoy.
+    Si el dato que no cuadra no lo ha enviado el usuario (se rellenó con el valor típico), se sube al mínimo
+    coherente en lugar de dar error. Si los dos datos los ha enviado el usuario, es un error 400.
+    """
+    # 1. Rellenar de forma coherente lo que no se ha enviado
+    if disco["disco_nuevo"] == 0 and "delta_5" not in enviadas and disco["delta7_5"] > disco["delta_5"]:
+        disco["delta_5"] = disco["delta7_5"]
+    for tendencia, lectura in TENDENCIAS.items():
+        if lectura not in enviadas and disco[tendencia] > disco[lectura]:
+            disco[lectura] = disco[tendencia]
+
+    # 2. Comprobar
+    for tendencia, lectura in TENDENCIAS.items():
+        # lo que ha subido un contador no puede ser mayor que su valor de hoy
+        if disco[tendencia] > disco[lectura]:
+            raise ValueError("Datos incoherentes: " + tendencia + " (" + str(disco[tendencia]) + ") no puede ser mayor que "
+                             + lectura + " (" + str(disco[lectura]) + "), porque es lo que ha subido ese contador")
+    if disco["disco_nuevo"] == 1:
+        # sin lectura de hace 30 días, las tendencias de 30 días valen 0 (así se calcularon en el entrenamiento)
+        for tendencia in ["delta_1", "delta_5", "delta_12", "delta_197"]:
+            if disco[tendencia] > 0:
+                raise ValueError("Datos incoherentes: un disco nuevo (disco_nuevo = 1) no tiene lectura de hace 30 días, "
+                                 + "así que " + tendencia + " debe valer 0")
+    elif disco["delta7_5"] > disco["delta_5"]:
+        # los sectores reasignados nunca bajan: lo que suben en 7 días no puede ser más que lo que suben en 30
+        raise ValueError("Datos incoherentes: delta7_5 (" + str(disco["delta7_5"]) + ") no puede ser mayor que delta_5 ("
+                         + str(disco["delta_5"]) + "), porque los sectores reasignados nunca bajan")
 
 
 def predecir(datos):

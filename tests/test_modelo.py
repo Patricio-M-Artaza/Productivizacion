@@ -1,8 +1,6 @@
 """Pruebas del módulo del modelo. Ejecutar desde la raíz del proyecto:  pytest"""
 import json
-
 import pytest
-
 from model.predecir import COLUMNAS, predecir, predecir_varios
 
 
@@ -34,3 +32,17 @@ def test_datos_no_validos_dan_error_claro(datos):
 def test_lista_vacia_da_error():
     with pytest.raises(ValueError):
         predecir_varios([])
+
+@pytest.mark.parametrize("datos", [{"smart_5_raw": 0, "delta7_5": 900},
+                                   {"smart_5_raw": 300, "delta_5": 100, "delta7_5": 200},
+                                   {"smart_197_raw": 50, "delta_197": 400},
+                                   {"disco_nuevo": 1, "delta_5": 10}])
+def test_discos_imposibles_dan_error_claro(datos):
+    with pytest.raises(ValueError, match = "incoherentes"):
+        predecir(datos)
+
+
+def test_datos_que_faltan_se_rellenan_de_forma_coherente():
+    resultado = predecir({"smart_5_raw": 300, "delta7_5": 200})
+    assert resultado["datos_usados"]["delta_5"] == 200
+    assert resultado["datos_usados"]["delta7_5"] <= resultado["datos_usados"]["delta_5"] <= resultado["datos_usados"]["smart_5_raw"]
