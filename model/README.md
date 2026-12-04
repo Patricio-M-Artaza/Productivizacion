@@ -37,6 +37,7 @@ predecir({"fabricante": "Seagate", "smart_5_raw": 192, "smart_197_raw": 10616})
 - El modelo se carga **una sola vez**, al importar `model.predecir` (al arrancar Flask).
 - **No hace falta mandar las 17 variables:** las que falten se rellenan con su valor típico. Con 2 o 3 datos ya predice.
 - Si algo no es válido (variable desconocida, texto donde va un número, número negativo, fabricante que no existe), lanza `ValueError` con un mensaje claro. **En la API hay que capturarlo y devolver un error 400.**
+- **Discos imposibles:** también comprueba que los datos tienen sentido entre sí, igual que la app de Uptime Guard. Lo que ha subido un contador (`delta_*`) no puede ser mayor que su valor de hoy; los sectores reasignados nunca bajan, así que `delta7_5` no puede ser mayor que `delta_5`; y un disco nuevo (`disco_nuevo = 1`) no tiene tendencias de 30 días. Si el dato que no cuadra no se ha enviado, se rellena con el mínimo coherente (por ejemplo, con `smart_5_raw = 300` y `delta7_5 = 200`, `delta_5` pasa a 200); si se han enviado los dos, da `ValueError` (error 400).
 
 ## Las 17 variables
 
