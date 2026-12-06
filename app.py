@@ -37,10 +37,29 @@ def predict_query():
 
 # Recibe los datos del disco mediante un JSON en el body de la petición (POST).
 # Los convierte en un diccionario de Python y los pasa directamente a la función predecir().
+# @app.route("/predict", methods=["POST"])
+# def predict_json():
+#     try:
+#         datos = request.get_json()
+#         return jsonify(predecir(datos))
+
+#     except ValueError as error:
+#         return jsonify({"error": str(error)}), 400
 @app.route("/predict", methods=["POST"])
 def predict_json():
     try:
-        datos = request.get_json()
+        # Comprobamos que la petición contiene JSON
+        if not request.is_json:
+            return jsonify({"error": "El contenido debe ser JSON"}), 400
+
+        # Intentamos obtener los datos del JSON
+        datos = request.get_json(silent=True)
+
+        # Comprobamos que el JSON se ha podido interpretar
+        if datos is None:
+            return jsonify({"error": "El cuerpo debe contener un JSON válido"}), 400
+
+        # Enviamos los datos al modelo y devolvemos la predicción
         return jsonify(predecir(datos))
 
     except ValueError as error:
@@ -50,10 +69,3 @@ def predict_json():
 # Arranca el servidor solo si ejecutamos python app.py directamente
 if __name__ == "__main__": # NOTA -> en Render se arranca con gunicorn entonces este bloque se ignorara.
     app.run(debug = True) # Reinicia la app sola al guardar y muestra errores detallados.
-
-
-
-
-
-
-
