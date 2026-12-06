@@ -14,6 +14,7 @@ import json
 import pickle
 from pathlib import Path
 import pandas as pd
+import math
 
 CARPETA = Path(__file__).parent
 
@@ -30,6 +31,9 @@ VARIABLES_CAT = CONFIG["features_cat"]
 COLUMNAS = VARIABLES_NUM + VARIABLES_CAT
 UMBRAL_VIGILAR = CONFIG["umbral_vigilar"]
 UMBRAL_SUSTITUIR = CONFIG["umbral_sustituir"]
+# Comprobamos que los umbrales estén dentro del rango correcto y ordenados
+if not (0 <= UMBRAL_VIGILAR < UMBRAL_SUSTITUIR <= 1):
+    raise ValueError("Los umbrales del modelo no son válidos")
 VALORES_CAT = {"fabricante": TIPICOS["fabricantes"], "datacenter": TIPICOS["datacenters"]}
 POR_DEFECTO_CAT = {"fabricante": "Seagate", "datacenter": "sac2"}
 
@@ -69,9 +73,24 @@ def completar(datos):
                 numero = float(valor)
             except (TypeError, ValueError):
                 raise ValueError("La variable " + clave + " debe ser un número y ha llegado: " + str(valor))
+
+            # Comprobamos que el número sea finito (evitamos NaN e infinitos)
+            if not math.isfinite(numero):
+                raise ValueError("La variable " + clave + " debe ser un número finito")
+
+            # Comprobamos que el número no sea negativo
             if numero < 0:
                 raise ValueError("La variable " + clave + " no puede ser negativa")
+
             disco[clave] = numero
+
+            # try:
+            #     numero = float(valor)
+            # except (TypeError, ValueError):
+            #     raise ValueError("La variable " + clave + " debe ser un número y ha llegado: " + str(valor))
+            # if numero < 0:
+            #     raise ValueError("La variable " + clave + " no puede ser negativa")
+            # disco[clave] = numero
 
     if disco["disco_nuevo"] not in [0, 1]:
         raise ValueError("disco_nuevo solo puede valer 0 o 1")
