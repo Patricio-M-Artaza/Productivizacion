@@ -1,0 +1,15 @@
+# Blueprint de Render: describe el servicio para crearlo con "New > Blueprint".
+# (También se puede crear a mano con "New > Web Service" usando estos mismos valores.)
+services:
+  - type: web
+    name: uptime-guard-api
+    runtime: python
+    plan: free                 # 0,1 CPU y 512 MB de RAM; se duerme tras 15 min sin peticiones
+    region: frankfurt          # la región más cercana a España
+    branch: main
+    buildCommand: pip install -r requirements.txt
+    # 1 worker (el modelo ocupa unos 180 MB de RAM por worker) con 2 hilos.
+    # --timeout 120: con 0,1 CPU, cargar pandas + scikit-learn + el modelo tarda más que en local.
+    startCommand: gunicorn app:app --bind 0.0.0.0:$PORT --workers 1 --threads 2 --timeout 120
+    healthCheckPath: /health
+    autoDeployTrigger: commit  # cada push a main vuelve a desplegar
