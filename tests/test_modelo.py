@@ -1,8 +1,7 @@
 """Pruebas del módulo del modelo. Ejecutar desde la raíz del proyecto:  pytest"""
 import json
 import pytest
-from model.predecir import COLUMNAS, predecir, predecir_varios
-
+from model.predecir import COLUMNAS, predecir, predecir_varios, semaforo
 
 def test_disco_sin_datos_usa_valores_tipicos():
     resultado = predecir({})
@@ -46,3 +45,18 @@ def test_datos_que_faltan_se_rellenan_de_forma_coherente():
     resultado = predecir({"smart_5_raw": 300, "delta7_5": 200})
     assert resultado["datos_usados"]["delta_5"] == 200
     assert resultado["datos_usados"]["delta7_5"] <= resultado["datos_usados"]["delta_5"] <= resultado["datos_usados"]["smart_5_raw"]
+
+
+@pytest.mark.parametrize("valor", ["nan", "inf", "-inf", float("nan"), float("inf")])
+def test_valores_no_finitos_dan_error(valor):
+    with pytest.raises(ValueError, match="finito"):
+        predecir({"smart_5_raw": valor})
+
+
+# Comprobamos que el semáforo clasifica correctamente el riesgo
+def test_semaforo():
+    assert semaforo(0.10) == "OK"
+    assert semaforo(0.20) == "Vigilar"
+    assert semaforo(0.40) == "Vigilar"
+    assert semaforo(0.55) == "Sustituir"
+    assert semaforo(0.90) == "Sustituir"
