@@ -151,7 +151,12 @@ def predecir_varios(lista):
         raise ValueError("Envía una lista con al menos un disco")
     if len(lista) > 1000:
         raise ValueError("Como máximo 1.000 discos por petición")
-    discos = [completar(datos) for datos in lista]
+    discos = []
+    for posicion, datos in enumerate(lista):
+        try:
+            discos.append(completar(datos))
+        except ValueError as error:  # decimos qué disco de la lista falla (empezando a contar en 0)
+            raise ValueError("Disco " + str(posicion) + ": " + str(error))
     riesgos = MODELO.predict_proba(pd.DataFrame(discos)[COLUMNAS])[:, 1]
     resultado = []
     for disco, riesgo in zip(discos, riesgos):
