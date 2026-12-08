@@ -10,6 +10,7 @@ app = Flask(__name__)
 # y con las tildes legibles ("válido" en lugar de "válido").
 app.json.sort_keys = False
 app.json.ensure_ascii = False
+app.json.mimetype = "application/json; charset=utf-8"
 
 # Nombres cortos que aceptamos en la query además de los nombres de las variables del modelo.
 ALIAS_QUERY = {"reasignados": "smart_5_raw", "pendientes": "smart_197_raw"}
